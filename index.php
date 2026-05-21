@@ -222,8 +222,7 @@
       </div>
 
       <p style="font-size:14px; color:var(--text-secondary); margin-bottom:18px; line-height:1.5;">
-        Masukkan password admin untuk menghapus <strong>semua pesan</strong> dari papan ini.
-        Tindakan ini tidak dapat dibatalkan.
+        Masukkan password admin untuk masuk dan menghapus <strong>pesan apa pun</strong> dari papan ini.
       </p>
 
       <form id="adminForm" novalidate>
@@ -250,7 +249,7 @@
           <button
             type="submit"
             class="btn btn-danger"
-          >🗑 Hapus Semua</button>
+          >→ Masuk</button>
         </div>
 
       </form>

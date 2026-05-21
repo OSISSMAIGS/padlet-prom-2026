@@ -22,14 +22,16 @@ $last_id = isset($_GET['last_id']) ? (int)$_GET['last_id'] : 0;
 // ── Query: ambil semua pesan terbaru ─────────────────────────
 // Jika last_id dikirim, hanya ambil yang lebih baru dari itu
 if ($last_id > 0) {
-    $sql  = "SELECT id, title, message, created_at
+    $sql  = "SELECT id, user_id, title, message, created_at,
+             TIMESTAMPDIFF(SECOND, created_at, NOW()) AS seconds_ago
              FROM messages
              WHERE id > ?
              ORDER BY id DESC";
     $stmt = $conn->prepare($sql);
     $stmt->bind_param('i', $last_id);
 } else {
-    $sql  = "SELECT id, title, message, created_at
+    $sql  = "SELECT id, user_id, title, message, created_at,
+             TIMESTAMPDIFF(SECOND, created_at, NOW()) AS seconds_ago
              FROM messages
              ORDER BY id DESC";
     $stmt = $conn->prepare($sql);
@@ -44,7 +46,8 @@ while ($row = $result->fetch_assoc()) {
     // Format tanggal agar mudah dibaca di frontend
     $dt = new DateTime($row['created_at']);
     $row['formatted_time'] = $dt->format('d M Y, H:i');
-    $row['time_ago']       = time_ago($row['created_at']);
+    $row['time_ago']       = time_ago_seconds((int)$row['seconds_ago']);
+    unset($row['seconds_ago']);
     $messages[]            = $row;
 }
 
@@ -58,17 +61,14 @@ echo json_encode([
     'messages' => $messages,
 ]);
 
-// ── Helper: hitung "X menit lalu" ────────────────────────────
-function time_ago(string $datetime): string {
-    $now  = new DateTime();
-    $past = new DateTime($datetime);
-    $diff = $now->diff($past);
-
-    if ($diff->y > 0)  return $diff->y . ' tahun lalu';
-    if ($diff->m > 0)  return $diff->m . ' bulan lalu';
-    if ($diff->d > 0)  return $diff->d . ' hari lalu';
-    if ($diff->h > 0)  return $diff->h . ' jam lalu';
-    if ($diff->i > 0)  return $diff->i . ' menit lalu';
-    return 'Baru saja';
+// ── Helper: hitung "X menit lalu" dari selisih detik ──────────
+function time_ago_seconds(int $seconds): string {
+    if ($seconds < 0) {return 'Baru saja';}
+    if ($seconds < 60) {return 'Baru saja';}
+    if ($seconds < 3600) {return floor($seconds / 60) . ' menit lalu';}
+    if ($seconds < 86400) {return floor($seconds / 3600) . ' jam lalu';}
+    if ($seconds < 2592000) {return floor($seconds / 86400) . ' hari lalu';}
+    if ($seconds < 31104000) {return floor($seconds / 2592000) . ' bulan lalu';}
+    return floor($seconds / 31104000) . ' tahun lalu';
 }
 ?>

@@ -24,11 +24,21 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 require_once 'db.php';
 
 // ── Ambil & Sanitasi Input ────────────────────────────────────
-$title   = trim($_POST['title']   ?? '');
-$message = trim($_POST['message'] ?? '');
+$user_id = trim($_POST['user_id']   ?? '');
+$title   = trim($_POST['title']     ?? '');
+$message = trim($_POST['message']   ?? '');
+
+// Debug logging
+error_log('[Padlet] send.php received: user_id=' . strlen($user_id) . ' chars, title=' . strlen($title) . ' chars');
 
 // ── Validasi ──────────────────────────────────────────────────
 $errors = [];
+
+if (empty($user_id)) {
+    $errors[] = 'User ID tidak valid atau kosong.';
+} elseif (mb_strlen($user_id) > 50) {
+    $errors[] = 'User ID terlalu panjang (maks. 50 karakter).';
+}
 
 if ($title === '') {
     $errors[] = 'Judul pesan tidak boleh kosong.';
@@ -49,15 +59,15 @@ if (!empty($errors)) {
 }
 
 // ── Simpan ke Database ────────────────────────────────────────
-$sql  = "INSERT INTO messages (title, message, created_at) VALUES (?, ?, NOW())";
+$sql  = "INSERT INTO messages (user_id, title, message, created_at) VALUES (?, ?, ?, NOW())";
 $stmt = $conn->prepare($sql);
-$stmt->bind_param('ss', $title, $message);
+$stmt->bind_param('sss', $user_id, $title, $message);
 
 if ($stmt->execute()) {
     $new_id = $conn->insert_id;
 
     // Ambil data yang baru disimpan untuk dikirim balik ke client
-    $sel  = $conn->prepare("SELECT id, title, message, created_at FROM messages WHERE id = ?");
+    $sel  = $conn->prepare("SELECT id, user_id, title, message, created_at FROM messages WHERE id = ?");
     $sel->bind_param('i', $new_id);
     $sel->execute();
     $row  = $sel->get_result()->fetch_assoc();

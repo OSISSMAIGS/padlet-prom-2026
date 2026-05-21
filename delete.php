@@ -22,15 +22,15 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     exit;
 }
 
+session_start();
 require_once 'db.php';
 
 // ── Password Admin (hardcoded) ────────────────────────────────
 // Ganti sesuai kebutuhan
 define('ADMIN_PASSWORD', 'admin123');
 
-// ── Mode: Hapus Semua (Admin) ─────────────────────────────────
-if (!empty($_POST['delete_all']) && $_POST['delete_all'] == '1') {
-
+// ── Mode: Admin Login untuk Sesi Sekarang ──────────────────────
+if (!empty($_POST['admin_login']) && $_POST['admin_login'] == '1') {
     $pass = $_POST['admin_pass'] ?? '';
 
     if ($pass !== ADMIN_PASSWORD) {
@@ -39,7 +39,20 @@ if (!empty($_POST['delete_all']) && $_POST['delete_all'] == '1') {
         exit;
     }
 
-    // Truncate lebih cepat dari DELETE untuk hapus semua
+    $_SESSION['is_admin'] = true;
+    echo json_encode(['success' => true, 'message' => 'Admin login berhasil.']);
+    $conn->close();
+    exit;
+}
+
+// ── Mode: Hapus Semua (Admin) ─────────────────────────────────
+if (!empty($_POST['delete_all']) && $_POST['delete_all'] == '1') {
+    if (empty($_SESSION['is_admin']) || $_SESSION['is_admin'] !== true) {
+        http_response_code(401);
+        echo json_encode(['success' => false, 'error' => 'Akses admin dibutuhkan.']);
+        exit;
+    }
+
     if ($conn->query("TRUNCATE TABLE messages")) {
         echo json_encode(['success' => true, 'message' => 'Semua pesan berhasil dihapus.']);
     } else {
@@ -53,6 +66,7 @@ if (!empty($_POST['delete_all']) && $_POST['delete_all'] == '1') {
 
 // ── Mode: Hapus Satu Pesan ────────────────────────────────────
 $id = isset($_POST['id']) ? (int)$_POST['id'] : 0;
+$user_id = trim($_POST['user_id'] ?? '');
 
 if ($id <= 0) {
     http_response_code(422);
@@ -60,15 +74,26 @@ if ($id <= 0) {
     exit;
 }
 
-$stmt = $conn->prepare("DELETE FROM messages WHERE id = ?");
-$stmt->bind_param('i', $id);
+if (!empty($_SESSION['is_admin']) && $_SESSION['is_admin'] === true) {
+    $stmt = $conn->prepare("DELETE FROM messages WHERE id = ?");
+    $stmt->bind_param('i', $id);
+} else {
+    if ($user_id === '') {
+        http_response_code(401);
+        echo json_encode(['success' => false, 'error' => 'Akses ditolak.']);
+        exit;
+    }
+
+    $stmt = $conn->prepare("DELETE FROM messages WHERE id = ? AND user_id = ?");
+    $stmt->bind_param('is', $id, $user_id);
+}
 
 if ($stmt->execute()) {
     if ($stmt->affected_rows > 0) {
         echo json_encode(['success' => true, 'message' => 'Pesan berhasil dihapus.']);
     } else {
-        http_response_code(404);
-        echo json_encode(['success' => false, 'error' => 'Pesan tidak ditemukan.']);
+        http_response_code(403);
+        echo json_encode(['success' => false, 'error' => 'Pesan tidak ditemukan atau tidak bisa dihapus.']);
     }
 } else {
     http_response_code(500);

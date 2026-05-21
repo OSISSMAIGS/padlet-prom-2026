@@ -21,6 +21,7 @@ DROP TABLE IF EXISTS `messages`;
 -- Buat tabel messages
 CREATE TABLE `messages` (
   `id`         INT(11)      NOT NULL AUTO_INCREMENT,
+  `user_id`    VARCHAR(50)  NOT NULL,
   `title`      VARCHAR(255) NOT NULL,
   `message`    TEXT         NOT NULL,
   `created_at` DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -30,8 +31,8 @@ CREATE TABLE `messages` (
   COLLATE=utf8mb4_unicode_ci;
 
 -- Contoh data awal (opsional, bisa dihapus)
-INSERT INTO `messages` (`title`, `message`, `created_at`) VALUES
-('Selamat Datang!',  'Ini adalah Padlet Live Wall. Kirim pesan pertamamu!', NOW()),
-('Tips Penggunaan',  'Klik tombol + untuk menambah pesan baru ke papan ini.', NOW()),
-('Realtime Update',  'Pesan akan muncul otomatis tanpa perlu refresh halaman.', NOW()),
-('Dark Mode',        'Coba klik tombol 🌙 di pojok kanan atas untuk dark mode!', NOW());
+INSERT INTO `messages` (`user_id`, `title`, `message`, `created_at`) VALUES
+('demo-user-1', 'Selamat Datang!',  'Ini adalah Padlet Live Wall. Kirim pesan pertamamu!', NOW()),
+('demo-user-1', 'Tips Penggunaan',  'Klik tombol + untuk menambah pesan baru ke papan ini.', NOW()),
+('demo-user-1', 'Realtime Update',  'Pesan akan muncul otomatis tanpa perlu refresh halaman.', NOW()),
+('demo-user-1', 'Dark Mode',        'Coba klik tombol 🌙 di pojok kanan atas untuk dark mode!', NOW());

@@ -9,46 +9,48 @@
 /* ── CSS Variables (Light Mode) ─────────────────────────────── */
 :root {
   /* Colors */
-  --bg-primary:       #efefef;
-  --bg-secondary:     #ffffff;
-  --bg-navbar:        rgba(255,255,255,0.75);
-  --bg-modal:         rgba(0,0,0,0.45);
-  --bg-card:          #ffffff;
-  --bg-card-hover:    #fafafa;
-  --bg-input:         #f5f5f7;
-  --bg-btn-primary:   #1d1d1f;
-  --bg-btn-danger:    #ff3b30;
-  --bg-btn-admin:     #ff9500;
-  --bg-skeleton:      #e8e8e8;
-  --bg-skeleton-wave: #f0f0f0;
+  --bg-primary:        #efefef;
+  --bg-secondary:      #ffffff;
+  --bg-navbar:         rgba(255,255,255,0.75);
+  --bg-modal:          rgba(0,0,0,0.45);
+  --bg-card:           #ffffff;
+  --bg-card-hover:     #fafafa;
+  --bg-self-card:      #ffffd6;
+  --bg-self-card-hover:#fafad1;
+  --bg-input:          #f5f5f7;
+  --bg-btn-primary:    #1d1d1f;
+  --bg-btn-danger:     #ff3b30;
+  --bg-btn-admin:      #ff9500;
+  --bg-skeleton:       #e8e8e8;
+  --bg-skeleton-wave:  #f0f0f0;
 
-  --text-primary:     #1d1d1f;
-  --text-secondary:   #6e6e73;
-  --text-muted:       #aeaeb2;
-  --text-on-dark:     #ffffff;
+  --text-primary:      #1d1d1f;
+  --text-secondary:    #6e6e73;
+  --text-muted:        #aeaeb2;
+  --text-on-dark:      #ffffff;
 
-  --border-color:     rgba(0,0,0,0.08);
-  --divider:          rgba(0,0,0,0.06);
+  --border-color:      rgba(0,0,0,0.08);
+  --divider:           rgba(0,0,0,0.06);
 
-  --shadow-card:      0 2px 8px rgba(0,0,0,0.08), 0 0 1px rgba(0,0,0,0.04);
-  --shadow-card-hover:0 8px 24px rgba(0,0,0,0.12), 0 0 1px rgba(0,0,0,0.04);
-  --shadow-modal:     0 24px 64px rgba(0,0,0,0.20);
-  --shadow-navbar:    0 1px 0 rgba(0,0,0,0.08);
-  --shadow-btn:       0 2px 8px rgba(0,0,0,0.15);
-  --shadow-toast:     0 8px 32px rgba(0,0,0,0.18);
+  --shadow-card:         0 2px 8px rgba(0,0,0,0.08), 0 0 1px rgba(0,0,0,0.04);
+  --shadow-card-hover:   0 8px 24px rgba(0,0,0,0.12), 0 0 1px rgba(0,0,0,0.04);
+  --shadow-modal:        0 24px 64px rgba(0,0,0,0.20);
+  --shadow-navbar:       0 1px 0 rgba(0,0,0,0.08);
+  --shadow-btn:          0 2px 8px rgba(0,0,0,0.15);
+  --shadow-toast:        0 8px 32px rgba(0,0,0,0.18);
 
-  --radius-card:      18px;
-  --radius-btn:       12px;
-  --radius-input:     12px;
-  --radius-modal:     20px;
+  --radius-card:         18px;
+  --radius-btn:          12px;
+  --radius-input:        12px;
+  --radius-modal:        20px;
 
-  --font-family:      'DM Sans', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
+  --font-family:         'DM Sans', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
 
-  --transition-fast:  0.15s ease;
-  --transition-med:   0.25s ease;
-  --transition-slow:  0.40s cubic-bezier(0.34, 1.56, 0.64, 1);
+  --transition-fast:     0.15s ease;
+  --transition-med:      0.25s ease;
+  --transition-slow:     0.40s cubic-bezier(0.34, 1.56, 0.64, 1);
 
-  --navbar-height:    52px;
+  --navbar-height:       52px;
 }
 
 /* ── Dark Mode Variables ─────────────────────────────────────── */
@@ -58,6 +60,8 @@
   --bg-navbar:         rgba(28,28,30,0.80);
   --bg-card:           #2c2c2e;
   --bg-card-hover:     #3a3a3c;
+  --bg-self-card:      #4a4a41;
+  --bg-self-card-hover:#58584F;
   --bg-input:          #3a3a3c;
   --bg-btn-primary:    #f5f5f7;
   --bg-skeleton:       #3a3a3c;
@@ -71,10 +75,10 @@
   --border-color:      rgba(255,255,255,0.10);
   --divider:           rgba(255,255,255,0.06);
 
-  --shadow-card:       0 2px 8px rgba(0,0,0,0.30), 0 0 1px rgba(0,0,0,0.20);
-  --shadow-card-hover: 0 8px 24px rgba(0,0,0,0.40), 0 0 1px rgba(0,0,0,0.20);
-  --shadow-modal:      0 24px 64px rgba(0,0,0,0.50);
-  --shadow-navbar:     0 1px 0 rgba(255,255,255,0.06);
+  --shadow-card:         0 2px 8px rgba(0,0,0,0.30), 0 0 1px rgba(0,0,0,0.20);
+  --shadow-card-hover:   0 8px 24px rgba(0,0,0,0.40), 0 0 1px rgba(0,0,0,0.20);
+  --shadow-modal:        0 24px 64px rgba(0,0,0,0.50);
+  --shadow-navbar:       0 1px 0 rgba(255,255,255,0.06);
 }
 
 /* ── Reset & Base ────────────────────────────────────────────── */
@@ -297,9 +301,10 @@ body {
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-card);
   padding: 20px 22px 18px;
-  width: 220px;
+  max-width: 100%;
   min-width: 180px;
   min-height: 150px;
+  flex-grow: 1;
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
@@ -325,6 +330,17 @@ body {
   }
 }
 
+@keyframes cardFadeOut {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(12px) scale(0.96);
+  }
+}
+
 .message-card:hover {
   box-shadow: var(--shadow-card-hover);
   transform: translateY(-3px);
@@ -347,6 +363,20 @@ body {
   transition: opacity var(--transition-med);
 }
 .message-card:hover::before { opacity: 1; }
+
+.message-card.removing {
+  animation: cardFadeOut 0.3s ease forwards;
+}
+
+/* Alterations for if the card belongs to the current user */
+.self-card {
+  background-color: var(--bg-self-card);
+}
+.self-card:hover { background-color: var(--bg-self-card-hover); }
+.self-card::before {
+  background: linear-gradient(90deg, #ffcc00, #d6b856);
+}
+.self-card:hover::before { opacity: 1; }
 
 /* Card title */
 .card-title {
@@ -722,8 +752,6 @@ body {
   }
 
   .message-card {
-    width: calc(50% - 6px);
-    min-width: 0;
     flex-shrink: 0;
   }
 

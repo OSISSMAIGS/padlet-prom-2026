@@ -25,6 +25,8 @@ const state = {
   isSending:   false,       // apakah sedang mengirim pesan
   pollTimer:   null,        // referensi setInterval polling
   darkMode:    false,       // status dark mode
+  isAdmin:     false,       // status admin untuk sesi ini
+  userId:      null,        // unique ID untuk user ini
 };
 
 // ── Elemen DOM ────────────────────────────────────────────────
@@ -47,7 +49,71 @@ const DOM = {
 // 1. INISIALISASI
 // ─────────────────────────────────────────────────────────────
 
+/**
+ * Generate unique user ID atau ambil dari localStorage jika sudah ada.
+ * Format: user_XXXXXXXX-XXXX-4XXX-YXXX-XXXXXXXXXXXX (UUID v4-like)
+ */
+function getUserId() {
+  const key = 'padlet_user_id';
+  let userId = '';
+  
+  try {
+    // Coba ambil dari localStorage
+    userId = localStorage.getItem(key);
+    
+    if (!userId) {
+      // Generate UUID v4-like
+      userId = 'user_' + 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
+        const r = Math.random() * 16 | 0;
+        const v = c === 'x' ? r : (r & 0x3 | 0x8);
+        return v.toString(16);
+      });
+      
+      // Simpan ke localStorage
+      try {
+        localStorage.setItem(key, userId);
+      } catch (e) {
+        console.warn('[Padlet] localStorage penuh atau disabled:', e.message);
+      }
+      
+      console.log('[Padlet] User ID baru dibuat:', userId);
+    } else {
+      console.log('[Padlet] User ID dari localStorage:', userId);
+    }
+  } catch (e) {
+    // Fallback jika localStorage tidak tersedia
+    console.warn('[Padlet] localStorage tidak tersedia, gunakan fallback:', e.message);
+    userId = 'user_' + 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
+      const r = Math.random() * 16 | 0;
+      const v = c === 'x' ? r : (r & 0x3 | 0x8);
+      return v.toString(16);
+    });
+  }
+  
+  if (!userId || userId.trim() === '') {
+    console.error('[Padlet] FATAL: Tidak bisa membuat User ID!');
+    userId = 'user_fallback_' + Date.now();
+  }
+  
+  return userId.trim();
+}
+
 function init() {
+  // Cek status admin dalam sesi browser
+  state.isAdmin = sessionStorage.getItem('padlet_admin') === '1';
+
+  // Generate/ambil user ID
+  state.userId = getUserId();
+  
+  // Safety check
+  if (!state.userId || state.userId.trim() === '') {
+    console.error('[Padlet] FATAL: state.userId tidak terset!');
+    state.userId = 'user_fallback_' + Date.now();
+    showToast('⚠️ User ID tidak berhasil dibuat. Menggunakan fallback.', 'error');
+  }
+  
+  console.log('[Padlet] Init: state.userId =', state.userId, 'isAdmin =', state.isAdmin);
+
   // Muat preferensi dark mode dari localStorage
   const savedDark = localStorage.getItem('padlet_dark');
   if (savedDark === '1') enableDarkMode();
@@ -75,12 +141,8 @@ function init() {
  */
 async function fetchMessages() {
   try {
-    // Tentukan URL: pertama kali ambil semua, lalu incremental
-    const maxId  = state.messages.size > 0 ? Math.max(...state.messages.keys()) : 0;
-    const url    = `fetch.php${maxId > 0 ? '?last_id=' + maxId : ''}`;
-
-    const res    = await fetch(url, { cache: 'no-store' });
-    const data   = await res.json();
+    const res  = await fetch('fetch.php', { cache: 'no-store' });
+    const data = await res.json();
 
     if (!data.success) throw new Error(data.error || 'Fetch gagal');
 
@@ -88,6 +150,16 @@ async function fetchMessages() {
     if (state.isLoading) {
       state.isLoading = false;
       DOM.cardsBoard.innerHTML = '';
+    }
+
+    // Hapus pesan yang sudah dihapus di server dari state dan DOM
+    const receivedIds = new Set(data.messages.map(msg => msg.id));
+    for (const existingId of [...state.messages.keys()]) {
+      if (!receivedIds.has(existingId)) {
+        state.messages.delete(existingId);
+        const card = DOM.cardsBoard.querySelector(`.message-card[data-id="${existingId}"]`);
+        if (card) animateCardRemoval(card);
+      }
     }
 
     // Proses pesan baru (data sudah diurutkan terbaru duluan)
@@ -147,20 +219,27 @@ function createCardElement(msg) {
   card.className = 'message-card';
   card.dataset.id = msg.id;
 
+  // Jika pesan milik user saat ini, tambah class 'self-card'
+  if (msg.user_id === state.userId) {
+    card.classList.add('self-card');
+  }
+
   // Escape HTML untuk keamanan XSS
   const safeTitle   = escapeHtml(msg.title);
   const safeMessage = escapeHtml(msg.message);
   const timeAgo     = msg.time_ago || 'Baru saja';
   const fullTime    = msg.formatted_time || '';
 
+  const ownButton = (msg.user_id === state.userId || state.isAdmin)
+    ? `<button class="card-delete" onclick="deleteMessage(${msg.id}, this)" title="Hapus pesan">✕</button>`
+    : '';
+
   card.innerHTML = `
     <div class="card-title">${safeTitle}</div>
     <div class="card-message">${safeMessage}</div>
     <div class="card-footer">
       <span class="card-time" title="${fullTime}">${timeAgo}</span>
-      <button class="card-delete" onclick="deleteMessage(${msg.id}, this)" title="Hapus pesan">
-        ✕
-      </button>
+      ${ownButton}
     </div>
   `;
 
@@ -183,6 +262,35 @@ function renderSkeletons() {
     `;
     DOM.cardsBoard.appendChild(sk);
   }
+}
+
+function refreshCards() {
+  DOM.cardsBoard.innerHTML = '';
+
+  if (state.messages.size === 0) {
+    renderEmpty();
+    return;
+  }
+
+  state.messages.forEach(msg => {
+    prependCard(msg);
+  });
+}
+
+function animateCardRemoval(card) {
+  return new Promise(resolve => {
+    if (!card || card.classList.contains('removing')) {
+      if (card) card.remove();
+      return resolve();
+    }
+
+    card.classList.add('removing');
+    card.addEventListener('animationend', function handleEnd() {
+      card.removeEventListener('animationend', handleEnd);
+      card.remove();
+      resolve();
+    });
+  });
 }
 
 /**
@@ -225,6 +333,13 @@ async function handleSendForm(e) {
   e.preventDefault();
   if (state.isSending) return;
 
+  // Validasi user_id
+  if (!state.userId || state.userId.trim() === '') {
+    showToast('❌ User ID tidak valid. Coba refresh halaman.', 'error');
+    console.error('[Padlet] handleSendForm: state.userId invalid!');
+    return;
+  }
+
   const title   = DOM.inputTitle.value.trim();
   const message = DOM.inputMessage.value.trim();
 
@@ -238,8 +353,12 @@ async function handleSendForm(e) {
 
   try {
     const formData = new FormData();
+    formData.append('user_id', state.userId);
     formData.append('title', title);
     formData.append('message', message);
+
+    // Debug logging
+    console.log('[Padlet] Mengirim pesan dengan user_id:', state.userId);
 
     const res  = await fetch('send.php', { method: 'POST', body: formData });
     const data = await res.json();
@@ -283,10 +402,7 @@ async function deleteMessage(id, btn) {
 
   const card = document.querySelector(`.message-card[data-id="${id}"]`);
   if (card) {
-    card.classList.add('removing');
-    // Tunggu animasi selesai sebelum hapus dari DOM
-    await sleep(300);
-    card.remove();
+    await animateCardRemoval(card);
   }
 
   // Hapus dari state lokal dulu (optimistic UI)
@@ -297,6 +413,7 @@ async function deleteMessage(id, btn) {
   try {
     const formData = new FormData();
     formData.append('id', id);
+    formData.append('user_id', state.userId);
 
     const res  = await fetch('delete.php', { method: 'POST', body: formData });
     const data = await res.json();
@@ -323,7 +440,7 @@ async function handleAdminForm(e) {
   if (!pass) { showToast('Masukkan password admin!', 'warning'); return; }
 
   const formData = new FormData();
-  formData.append('delete_all', '1');
+  formData.append('admin_login', '1');
   formData.append('admin_pass', pass);
 
   try {
@@ -331,21 +448,19 @@ async function handleAdminForm(e) {
     const data = await res.json();
 
     if (data.success) {
-      // Hapus semua card dari DOM
-      state.messages.clear();
-      DOM.cardsBoard.innerHTML = '';
-      renderEmpty();
-      updateCount();
+      state.isAdmin = true;
+      sessionStorage.setItem('padlet_admin', '1');
       DOM.adminForm.reset();
       closeModal('adminModal');
-      showToast('✓ Semua pesan berhasil dihapus!', 'success');
+      refreshCards();
+      showToast('✓ Admin login berhasil. Anda sekarang dapat menghapus pesan apa pun.', 'success');
     } else {
-      showToast(data.error || 'Gagal menghapus.', 'error');
+      showToast(data.error || 'Password admin salah.', 'error');
     }
 
   } catch (err) {
     showToast('Terjadi kesalahan koneksi.', 'error');
-    console.error('[Padlet] Admin delete error:', err);
+    console.error('[Padlet] Admin login error:', err);
   }
 }
 
