@@ -7,14 +7,6 @@
 --   3. Paste/upload file ini lalu klik "Go"
 -- ============================================================
 
--- Buat database jika belum ada
-CREATE DATABASE IF NOT EXISTS `padlet_prom_2026`
-  CHARACTER SET utf8mb4
-  COLLATE utf8mb4_unicode_ci;
-
--- Gunakan database tersebut
-USE `padlet_prom_2026`;
-
 -- Hapus tabel lama jika ada (untuk fresh install)
 DROP TABLE IF EXISTS `messages`;
 
