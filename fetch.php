@@ -22,7 +22,7 @@ $last_id = isset($_GET['last_id']) ? (int)$_GET['last_id'] : 0;
 // ── Query: ambil semua pesan terbaru ─────────────────────────
 // Jika last_id dikirim, hanya ambil yang lebih baru dari itu
 if ($last_id > 0) {
-    $sql  = "SELECT id, user_id, title, message, created_at,
+    $sql  = "SELECT id, user_id, title, message, image, created_at,
              TIMESTAMPDIFF(SECOND, created_at, NOW()) AS seconds_ago
              FROM messages
              WHERE id > ?
@@ -30,7 +30,7 @@ if ($last_id > 0) {
     $stmt = $conn->prepare($sql);
     $stmt->bind_param('i', $last_id);
 } else {
-    $sql  = "SELECT id, user_id, title, message, created_at,
+    $sql  = "SELECT id, user_id, title, message, image, created_at,
              TIMESTAMPDIFF(SECOND, created_at, NOW()) AS seconds_ago
              FROM messages
              ORDER BY id DESC";

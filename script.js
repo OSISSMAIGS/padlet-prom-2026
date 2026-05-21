@@ -7,7 +7,6 @@
  *   - Form kirim pesan (AJAX)
  *   - Hapus pesan (AJAX)
  *   - Dark mode toggle
- *   - Admin mode (hapus semua)
  *   - Toast notifications
  *   - Skeleton loading
  */
@@ -15,8 +14,11 @@
 'use strict';
 
 // ── Konstanta ─────────────────────────────────────────────────
+console.log('[Padlet] script.js loaded');
 const POLL_INTERVAL = 1000;   // milidetik (1 detik)
 const SKELETON_COUNT = 4;     // jumlah skeleton card saat loading awal
+const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
+const MAX_IMAGE_SIZE = 5 * 1024 * 1024; // 5MB
 
 // ── State Aplikasi ────────────────────────────────────────────
 const state = {
@@ -25,23 +27,19 @@ const state = {
   isSending:   false,       // apakah sedang mengirim pesan
   pollTimer:   null,        // referensi setInterval polling
   darkMode:    false,       // status dark mode
-  isAdmin:     false,       // status admin untuk sesi ini
-  userId:      null,        // unique ID untuk user ini
 };
 
-// ── Elemen DOM ────────────────────────────────────────────────
+// ── Elemen DOM ──────────────────────────────────────────────────────────────
 const DOM = {
   cardsBoard:     document.getElementById('cardsBoard'),
   messageCount:   document.getElementById('messageCount'),
   toastContainer: document.getElementById('toastContainer'),
   darkToggle:     document.getElementById('darkToggle'),
   sendModal:      document.getElementById('sendModal'),
-  adminModal:     document.getElementById('adminModal'),
   sendForm:       document.getElementById('sendForm'),
-  adminForm:      document.getElementById('adminForm'),
   inputTitle:     document.getElementById('inputTitle'),
   inputMessage:   document.getElementById('inputMessage'),
-  inputAdminPass: document.getElementById('inputAdminPass'),
+  inputImage:     document.getElementById('inputImage'),
   submitBtn:      document.getElementById('submitBtn'),
 };
 
@@ -99,9 +97,6 @@ function getUserId() {
 }
 
 function init() {
-  // Cek status admin dalam sesi browser
-  state.isAdmin = sessionStorage.getItem('padlet_admin') === '1';
-
   // Generate/ambil user ID
   state.userId = getUserId();
   
@@ -112,7 +107,7 @@ function init() {
     showToast('⚠️ User ID tidak berhasil dibuat. Menggunakan fallback.', 'error');
   }
   
-  console.log('[Padlet] Init: state.userId =', state.userId, 'isAdmin =', state.isAdmin);
+  console.log('[Padlet] Init: state.userId =', state.userId);
 
   // Muat preferensi dark mode dari localStorage
   const savedDark = localStorage.getItem('padlet_dark');
@@ -226,15 +221,17 @@ function createCardElement(msg) {
 
   // Escape HTML untuk keamanan XSS
   const safeTitle   = escapeHtml(msg.title);
-  const safeMessage = escapeHtml(msg.message);
+  const safeMessage = escapeHtml(msg.message || '');
+  const safeImage   = msg.image ? escapeHtml(msg.image) : '';
   const timeAgo     = msg.time_ago || 'Baru saja';
   const fullTime    = msg.formatted_time || '';
 
-  const ownButton = (msg.user_id === state.userId || state.isAdmin)
+  const ownButton = msg.user_id === state.userId
     ? `<button class="card-delete" onclick="deleteMessage(${msg.id}, this)" title="Hapus pesan">✕</button>`
     : '';
 
   card.innerHTML = `
+    ${safeImage ? `<div class="card-image"><img src="${safeImage}" alt=""></div>` : ''}
     <div class="card-title">${safeTitle}</div>
     <div class="card-message">${safeMessage}</div>
     <div class="card-footer">
@@ -342,10 +339,21 @@ async function handleSendForm(e) {
 
   const title   = DOM.inputTitle.value.trim();
   const message = DOM.inputMessage.value.trim();
+  const imageFile = DOM.inputImage && DOM.inputImage.files && DOM.inputImage.files[0] ? DOM.inputImage.files[0] : null;
 
   // Validasi client-side
   if (!title) { showToast('Judul pesan tidak boleh kosong!', 'error'); return; }
-  if (!message) { showToast('Isi pesan tidak boleh kosong!', 'error'); return; }
+  if (!message && !imageFile) { showToast('Isi pesan atau lampirkan satu gambar minimal!', 'error'); return; }
+  if (imageFile) {
+    if (!ALLOWED_IMAGE_TYPES.includes(imageFile.type)) {
+      showToast('Hanya file gambar JPG, PNG, GIF, dan WEBP yang diizinkan.', 'error');
+      return;
+    }
+    if (imageFile.size > MAX_IMAGE_SIZE) {
+      showToast('Ukuran gambar terlalu besar (maks 5MB).', 'error');
+      return;
+    }
+  }
 
   state.isSending = true;
   DOM.submitBtn.disabled = true;
@@ -356,24 +364,24 @@ async function handleSendForm(e) {
     formData.append('user_id', state.userId);
     formData.append('title', title);
     formData.append('message', message);
+    if (imageFile) formData.append('image', imageFile);
 
     // Debug logging
-    console.log('[Padlet] Mengirim pesan dengan user_id:', state.userId);
+    console.log('[Padlet] Sending message', { user_id: state.userId, title, message, imageFile });
 
     const res  = await fetch('send.php', { method: 'POST', body: formData });
     const data = await res.json();
+    console.log('[Padlet] send.php response', data);
 
     if (!data.success) {
       const errMsg = data.errors ? data.errors.join(', ') : (data.error || 'Gagal mengirim pesan.');
       showToast(errMsg, 'error');
     } else {
-      // Tambah ke state & render card baru
       const newMsg = data.data;
       state.messages.set(newMsg.id, newMsg);
       prependCard(newMsg);
       updateCount();
 
-      // Reset form & tutup modal
       DOM.sendForm.reset();
       closeModal('sendModal');
       showToast('✓ Pesan berhasil dikirim!', 'success');
@@ -427,40 +435,6 @@ async function deleteMessage(id, btn) {
   } catch (err) {
     showToast('Gagal menghapus pesan.', 'error');
     console.error('[Padlet] Delete error:', err);
-  }
-}
-
-/**
- * Hapus SEMUA pesan (admin mode).
- */
-async function handleAdminForm(e) {
-  e.preventDefault();
-
-  const pass = DOM.inputAdminPass.value.trim();
-  if (!pass) { showToast('Masukkan password admin!', 'warning'); return; }
-
-  const formData = new FormData();
-  formData.append('admin_login', '1');
-  formData.append('admin_pass', pass);
-
-  try {
-    const res  = await fetch('delete.php', { method: 'POST', body: formData });
-    const data = await res.json();
-
-    if (data.success) {
-      state.isAdmin = true;
-      sessionStorage.setItem('padlet_admin', '1');
-      DOM.adminForm.reset();
-      closeModal('adminModal');
-      refreshCards();
-      showToast('✓ Admin login berhasil. Anda sekarang dapat menghapus pesan apa pun.', 'success');
-    } else {
-      showToast(data.error || 'Password admin salah.', 'error');
-    }
-
-  } catch (err) {
-    showToast('Terjadi kesalahan koneksi.', 'error');
-    console.error('[Padlet] Admin login error:', err);
   }
 }
 
@@ -556,9 +530,6 @@ function sleep(ms) {
 function bindEvents() {
   // Form kirim pesan
   if (DOM.sendForm) DOM.sendForm.addEventListener('submit', handleSendForm);
-
-  // Form admin
-  if (DOM.adminForm) DOM.adminForm.addEventListener('submit', handleAdminForm);
 
   // Dark mode toggle
   if (DOM.darkToggle) DOM.darkToggle.addEventListener('click', toggleDarkMode);

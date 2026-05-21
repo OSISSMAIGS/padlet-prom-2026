@@ -1,6 +1,6 @@
 <?php
 /**
- * index.php — Padlet Live Wall (Halaman Utama)
+ * index.php — Padlet Prom 2026 (Halaman Utama)
  * =============================================
  * Entry point aplikasi. Menampilkan UI papan pesan realtime.
  *
@@ -26,21 +26,25 @@
  * ├── delete.php      ← API: hapus pesan (POST)
  * └── database.sql    ← SQL setup database & tabel
  */
+$assetVersion = time();
 ?>
 <!DOCTYPE html>
 <html lang="id">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Padlet Live Wall — Papan pesan realtime kolaboratif">
-  <title>Padlet Live Wall</title>
+  <meta name="description" content="Padlet Prom 2026 — Papan pesan realtime kolaboratif">
+  <title>Padlet Prom 2026</title>
 
   <!-- Preconnect Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
   <!-- App Stylesheet -->
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=<?php echo $assetVersion; ?>">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
 </head>
 <body>
 
@@ -59,7 +63,7 @@
     <!-- Judul tengah -->
     <div class="navbar-title">
       <span class="folder-icon" aria-hidden="true">📌</span>
-      <span>Padlet Live Wall</span>
+      <span>Padlet Prom 2026</span>
     </div>
 
     <!-- Aksi kanan: Dark mode toggle -->
@@ -81,7 +85,7 @@
     <!-- Board Header: judul + tombol aksi -->
     <div class="board-header">
       <div>
-        <h1 class="board-title">Live Wall 📌</h1>
+        <h1 class="board-title">Padlet Prom 2026 📌</h1>
         <div class="board-meta">
           <span class="live-badge">
             <span class="live-dot"></span>
@@ -94,16 +98,6 @@
 
       <!-- Tombol Aksi -->
       <div class="board-actions">
-        <!-- Admin: hapus semua -->
-        <button
-          class="btn btn-admin"
-          onclick="openModal('adminModal')"
-          title="Mode Admin"
-          aria-label="Buka mode admin"
-        >
-          🔑 Admin
-        </button>
-
         <!-- Kirim pesan baru -->
         <button
           class="btn btn-primary"
@@ -153,7 +147,7 @@
         >✕</button>
       </div>
 
-      <form id="sendForm" novalidate>
+      <form id="sendForm" method="post" action="send.php" novalidate enctype="multipart/form-data">
 
         <!-- Input Judul -->
         <div class="form-group">
@@ -170,17 +164,29 @@
           >
         </div>
 
-        <!-- Input Isi Pesan -->
+        <!-- Input Isi Pesan (opsional jika ada gambar) -->
         <div class="form-group">
           <label class="form-label" for="inputMessage">Pesan</label>
           <textarea
             id="inputMessage"
             class="form-textarea"
             name="message"
-            placeholder="Tulis pesan kamu di sini..."
+            placeholder="Tulis pesan kamu di sini... (opsional jika lampirkan gambar)"
             maxlength="5000"
-            required
           ></textarea>
+        </div>
+
+        <!-- Input Gambar (opsional, maksimal 1 file) -->
+        <div class="form-group">
+          <label class="form-label" for="inputImage">Tambahkan Gambar (opsional)</label>
+          <input
+            id="inputImage"
+            class="form-input"
+            type="file"
+            name="image"
+            accept="image/png,image/jpeg,image/gif,image/webp"
+          >
+          <div style="font-size:12px; color:var(--text-muted); margin-top:6px;">Maks 5MB. Hanya satu gambar.</div>
         </div>
 
         <!-- Tombol Submit -->
@@ -202,61 +208,6 @@
   </div>
 
   <!-- ══════════════════════════════════════════════
-       MODAL: ADMIN — HAPUS SEMUA PESAN
-  ══════════════════════════════════════════════ -->
-  <div
-    id="adminModal"
-    class="modal-overlay admin-modal"
-    role="dialog"
-    aria-modal="true"
-    aria-labelledby="adminModalTitle"
-  >
-    <div class="modal">
-      <div class="modal-header">
-        <h2 class="modal-title" id="adminModalTitle">🔑 Mode Admin</h2>
-        <button
-          class="modal-close"
-          onclick="closeModal('adminModal')"
-          aria-label="Tutup dialog admin"
-        >✕</button>
-      </div>
-
-      <p style="font-size:14px; color:var(--text-secondary); margin-bottom:18px; line-height:1.5;">
-        Masukkan password admin untuk masuk dan menghapus <strong>pesan apa pun</strong> dari papan ini.
-      </p>
-
-      <form id="adminForm" novalidate>
-
-        <div class="form-group">
-          <label class="form-label" for="inputAdminPass">Password Admin</label>
-          <input
-            id="inputAdminPass"
-            class="form-input"
-            type="password"
-            name="admin_pass"
-            placeholder="Masukkan password..."
-            autocomplete="current-password"
-            required
-          >
-        </div>
-
-        <div class="form-footer">
-          <button
-            type="button"
-            class="btn btn-secondary"
-            onclick="closeModal('adminModal')"
-          >Batal</button>
-          <button
-            type="submit"
-            class="btn btn-danger"
-          >→ Masuk</button>
-        </div>
-
-      </form>
-    </div>
-  </div>
-
-  <!-- ══════════════════════════════════════════════
        TOAST NOTIFICATION CONTAINER
   ══════════════════════════════════════════════ -->
   <div
@@ -267,7 +218,7 @@
   ></div>
 
   <!-- App JavaScript -->
-  <script src="script.js"></script>
+  <script src="script.js?v=<?php echo $assetVersion; ?>"></script>
 
 </body>
 </html>

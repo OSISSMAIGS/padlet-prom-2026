@@ -18,12 +18,13 @@ USE `padlet_prom_2026`;
 -- Hapus tabel lama jika ada (untuk fresh install)
 DROP TABLE IF EXISTS `messages`;
 
--- Buat tabel messages
+-- Buat tabel messages (dengan kolom image dan message nullable)
 CREATE TABLE `messages` (
   `id`         INT(11)      NOT NULL AUTO_INCREMENT,
   `user_id`    VARCHAR(50)  NOT NULL,
   `title`      VARCHAR(255) NOT NULL,
-  `message`    TEXT         NOT NULL,
+  `message`    TEXT         NULL,
+  `image`      VARCHAR(255) NULL,
   `created_at` DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB

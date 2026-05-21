@@ -74,6 +74,17 @@ if ($id <= 0) {
     exit;
 }
 
+// Ambil nama file gambar (jika ada) untuk dihapus
+$imagePath = null;
+$sel = $conn->prepare('SELECT image FROM messages WHERE id = ?');
+$sel->bind_param('i', $id);
+$sel->execute();
+$res = $sel->get_result();
+if ($row = $res->fetch_assoc()) {
+    $imagePath = $row['image'] ?? null;
+}
+$sel->close();
+
 if (!empty($_SESSION['is_admin']) && $_SESSION['is_admin'] === true) {
     $stmt = $conn->prepare("DELETE FROM messages WHERE id = ?");
     $stmt->bind_param('i', $id);
@@ -90,6 +101,12 @@ if (!empty($_SESSION['is_admin']) && $_SESSION['is_admin'] === true) {
 
 if ($stmt->execute()) {
     if ($stmt->affected_rows > 0) {
+        // Hapus file gambar terkait jika ada
+        if (!empty($imagePath)) {
+            $full = __DIR__ . '/' . $imagePath;
+            if (is_file($full)) @unlink($full);
+        }
+
         echo json_encode(['success' => true, 'message' => 'Pesan berhasil dihapus.']);
     } else {
         http_response_code(403);

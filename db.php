@@ -36,4 +36,27 @@ if ($conn->connect_error) {
 
 // Set charset agar karakter Unicode/Emoji tersimpan dengan benar
 $conn->set_charset(DB_CHARSET);
+
+// ── Migration: pastikan kolom `image` ada dan kolom `message` boleh NULL ──
+try {
+    $tbl = $conn->query("SHOW TABLES LIKE 'messages'");
+    if ($tbl && $tbl->num_rows > 0) {
+        $col = $conn->query("SHOW COLUMNS FROM messages LIKE 'image'");
+        if (!$col || $col->num_rows === 0) {
+            // Tambahkan kolom image jika belum ada
+            @$conn->query("ALTER TABLE messages ADD COLUMN image VARCHAR(255) NULL AFTER message");
+        }
+
+        $colMsg = $conn->query("SHOW COLUMNS FROM messages LIKE 'message'");
+        if ($colMsg && $colMsg->num_rows) {
+            $r = $colMsg->fetch_assoc();
+            if (isset($r['Null']) && $r['Null'] === 'NO') {
+                // Ubah kolom message menjadi NULLABLE
+                @$_ = $conn->query("ALTER TABLE messages MODIFY message TEXT NULL");
+            }
+        }
+    }
+} catch (Exception $e) {
+    // Jika tidak punya hak ALTER, abaikan dan biarkan administrator mengubahnya
+}
 ?>
